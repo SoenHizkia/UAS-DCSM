@@ -1,0 +1,78 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: backup-storage-svc
+  namespace: dcsm
+spec:
+  clusterIP: None
+  selector:
+    app: backup-storage
+  ports:
+  - port: 50053
+    targetPort: 50053
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: backup-storage
+  namespace: dcsm
+spec:
+  serviceName: backup-storage-svc
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backup-storage
+  template:
+    metadata:
+      labels:
+        app: backup-storage
+    spec:
+      serviceAccountName: sa-backup
+      nodeSelector:
+        role: backup
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+      - name: backup-storage
+        image: dcsm-storage:v1
+        imagePullPolicy: Never
+        env:
+        - name: ROLE
+          value: "BACKUP"
+        - name: PORT
+          value: "50053"
+        - name: DATA_DIR
+          value: "/app/data"
+        ports:
+        - containerPort: 50053
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "500m"
+            memory: "256Mi"
+        volumeMounts:
+        - name: backup-pvc
+          mountPath: /app/data
+        - name: tmp-dir
+          mountPath: /tmp
+      volumes:
+      - name: tmp-dir
+        emptyDir: {}
+  volumeClaimTemplates:
+  - metadata:
+      name: backup-pvc
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: local-path
+      resources:
+        requests:
+          storage: 1Gi

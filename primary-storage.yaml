@@ -1,0 +1,79 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: primary-storage-svc
+  namespace: dcsm
+spec:
+  selector:
+    app: primary-storage
+  ports:
+  - port: 50052
+    targetPort: 50052
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: primary-storage
+  namespace: dcsm
+spec:
+  serviceName: primary-storage-svc
+  replicas: 1
+  selector:
+    matchLabels:
+      app: primary-storage
+  template:
+    metadata:
+      labels:
+        app: primary-storage
+    spec:
+      serviceAccountName: sa-primary
+      nodeSelector:
+        role: primary
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+      - name: primary-storage
+        image: dcsm-storage:v1
+        imagePullPolicy: Never
+        env:
+        - name: ROLE
+          value: "PRIMARY"
+        - name: PORT
+          value: "50052"
+        - name: BACKUP_HOST
+          value: "backup-storage-svc.dcsm.svc.cluster.local:50053"
+        - name: DATA_DIR
+          value: "/app/data"
+        ports:
+        - containerPort: 50052
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "500m"
+            memory: "256Mi"
+        volumeMounts:
+        - name: primary-pvc
+          mountPath: /app/data
+        - name: tmp-dir
+          mountPath: /tmp
+      volumes:
+      - name: tmp-dir
+        emptyDir: {}
+  volumeClaimTemplates:
+  - metadata:
+      name: primary-pvc
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: local-path
+      resources:
+        requests:
+          storage: 1Gi
