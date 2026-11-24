@@ -7,7 +7,6 @@ import json
 from datetime import datetime, timezone
 import os
 
-# Baca dari Kubernetes Secret (via env), fallback ke default jika lokal
 JWT_SECRET = os.environ.get("JWT_SECRET", "rahasia_super_aman")
 PRIMARY_HOST = os.environ.get("PRIMARY_HOST", "primary-storage-svc.dcsm.svc.cluster.local:50052")
 BACKUP_HOST = os.environ.get("BACKUP_HOST", "backup-storage-svc.dcsm.svc.cluster.local:50053")
@@ -35,7 +34,6 @@ def write_audit(action, user, target, decision, reason):
             f.write(json_line + "\n")
     except OSError:
         pass
-    # Cetak JSON murni ke stdout agar mudah di-parse dari kubectl logs
     print(json_line, flush=True)
 
 class FileGatewayServicer(storage_pb2_grpc.FileGatewayServicer):
