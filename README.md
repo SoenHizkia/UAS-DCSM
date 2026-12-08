@@ -5,7 +5,7 @@
 
 ---
 
-# Secure Distributed File Storage (DCSM) on Multi-Node K3s Cluster
+# Secure Distributed File Storage on Multi-Node K3s Cluster
 
 Proyek ini merupakan implementasi sistem penyimpanan berkas terdistribusi yang aman (*Secure Distributed File Storage*) berbasis **gRPC (Protobuf)** dan **Python**, yang diorkestrasi pada cluster **Multi-Node K3s** terisolasi. Proyek ini disusun untuk memenuhi Ujian Akhir Semester (UAS) mata kuliah *Distributed Computing & Security Management (DCSM)* — Universitas Surabaya.
 
